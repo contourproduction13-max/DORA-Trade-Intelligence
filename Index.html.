@@ -1,0 +1,392 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>DORA Trade Intelligence</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf4ff;font-family:Arial,sans-serif}
+main{max-width:850px;margin:auto;padding:18px 13px 40px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:23px;margin:0}
+h1 span{color:#72c7ff}
+small,.muted{color:#9db0c9}
+.panel{background:#142137;border:1px solid #2a3b54;border-radius:15px;padding:15px;margin-top:14px}
+h2{font-size:16px;margin:0 0 13px}
+button,select{width:100%;padding:12px;border-radius:10px;border:1px solid #354b67;background:#0c1728;color:white;font-size:14px}
+button{background:#20577c;font-weight:bold;cursor:pointer}
+button.active{background:#147c79;border-color:#39d6ae}
+.switch{display:flex;gap:9px}
+.switch button{flex:1}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+label{display:block;font-size:12px;color:#9db0c9;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#0c1728;padding:12px;border-radius:10px}
+.stat b{display:block;margin-top:7px}
+.coin{padding:14px 0;border-bottom:1px solid #2a3b54;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.coin:last-child{border:0}
+.coinname{font-weight:bold}
+.price{font-weight:bold;margin-top:5px}
+.detail{font-size:12px;color:#9db0c9;line-height:1.5;margin-top:5px}
+.signal{padding:7px 9px;border-radius:20px;font-size:11px;font-weight:bold;white-space:nowrap}
+.long{background:#123b31;color:#42e4ae}
+.short{background:#46232e;color:#ff8490}
+.wait{background:#44351f;color:#ffd17e}
+.status{font-size:12px;color:#9db0c9;margin-top:12px;line-height:1.5}
+.foot{font-size:11px;color:#91a4bd;line-height:1.6;margin-top:12px}
+@media(max-width:480px){.stats{grid-template-columns:1fr 1fr}h1{font-size:19px}}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+<div>
+<h1>DORA <span>TRADE INTELLIGENCE</span></h1>
+<small>Market scanner · Analysis only</small>
+</div>
+<small>VERSION 1.2</small>
+</header>
+
+<section class="panel">
+<h2>Choose your market</h2>
+<div class="switch">
+<button id="inrBtn" class="active" onclick="setMarket('INR')">₹ INR · DEFAULT</button>
+<button id="usdtBtn" onclick="setMarket('USDT')">$ USDT</button>
+</div>
+
+<div class="controls">
+<div>
+<label>Timeframe</label>
+<select id="tf">
+<option value="5m">5 Minutes</option>
+<option value="15m" selected>15 Minutes</option>
+<option value="1h">1 Hour</option>
+<option value="4h">4 Hours</option>
+</select>
+</div>
+<div>
+<label>Data source</label>
+<select id="source">
+<option value="auto">Auto</option>
+<option value="pi42">Pi42</option>
+<option value="binance">Binance</option>
+</select>
+</div>
+</div>
+
+<div class="controls">
+<button onclick="scan()">SCAN MARKETS</button>
+<button onclick="toggleAuto()" id="autoBtn">AUTO SCAN: OFF</button>
+</div>
+<div id="status" class="status">Ready. Choose your market and scan.</div>
+</section>
+
+<section class="panel">
+<h2>Market overview</h2>
+<div class="stats">
+<div class="stat"><small>Currency</small><b id="currency">INR ₹</b></div>
+<div class="stat"><small>Pairs checked</small><b id="checked">0</b></div>
+<div class="stat"><small>Watch signals</small><b id="signals">0</b></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>Coin intelligence</h2>
+<div id="results" class="muted">No scan yet.</div>
+</section>
+
+<section class="panel">
+<h2>How DORA evaluates trades</h2>
+<div class="detail">
+• EMA 20 and EMA 50 trend direction.<br>
+• RSI 14 momentum.<br>
+• Volume expansion.<br>
+• Recent breakout or breakdown.<br>
+• Missing confirmation checklist.<br><br>
+LONG WATCH and SHORT WATCH are potential setups, not guaranteed trades. WAIT means confirmation is missing.
+</div>
+</section>
+
+<div class="foot">
+DORA uses public market data. INR mode uses Pi42. USDT mode can use Pi42 or Binance. If data cannot be fetched, DORA reports unavailable data instead of inventing prices. No API keys or automatic orders are used.
+</div>
+</main>
+
+<script>
+const coins=[
+"BTC","ETH","SOL","XRP","BNB","DOGE","ADA",
+"LINK","AVAX","TRX","LTC","BCH","DOT","SHIB",
+"NEAR","ARB","OP","INJ","ATOM","FIL","APT",
+"HBAR","UNI","WIF","PEPE","SUI"
+];
+
+let market="INR";
+let autoTimer=null;
+let busy=false;
+
+const $=id=>document.getElementById(id);
+
+function setMarket(m){
+ market=m;
+ $("inrBtn").classList.toggle("active",m==="INR");
+ $("usdtBtn").classList.toggle("active",m==="USDT");
+ $("currency").textContent=m==="INR"?"INR ₹":"USDT $";
+ $("results").innerHTML="Market changed. Scan to load data.";
+ $("checked").textContent="0";
+ $("signals").textContent="0";
+ $("status").textContent="Selected "+m+" market.";
+}
+
+function status(s){
+ $("status").textContent=s;
+}
+
+async function getPi42Info(){
+ const url="https://api.pi42.com/v1/exchange/exchangeInfo?market="+market;
+ const r=await fetch(url);
+ if(!r.ok)throw Error("Exchange info unavailable");
+ const j=await r.json();
+ const d=j.data??j;
+ const contracts=Array.isArray(d)?d:(d.contracts??[]);
+ return contracts.map(x=>(x.name??x.contractPair??x.symbol??"").toUpperCase()).filter(Boolean);
+}
+
+function normalize(data){
+ const d=data.data??data.result??data;
+ if(!Array.isArray(d))return [];
+
+ return d.map(x=>{
+  if(Array.isArray(x)){
+   return {
+    open:+x[1],high:+x[2],low:+x[3],
+    close:+x[4],volume:+x[5]
+   };
+  }
+  return {
+   open:+x.open,
+   high:+x.high,
+   low:+x.low,
+   close:+x.close,
+   volume:+x.volume
+  };
+ }).filter(x=>Number.isFinite(x.close)&&Number.isFinite(x.volume));
+}
+
+async function pi42Candles(pair,interval){
+ const url="https://api.pi42.com/v1/market/klines?priceType=LAST_PRICE";
+ const r=await fetch(url,{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({
+   pair:pair,
+   interval:interval,
+   limit:120
+  })
+ });
+ if(!r.ok)throw Error("Pi42 candles unavailable");
+ const rows=normalize(await r.json());
+ if(rows.length<55)throw Error("Insufficient Pi42 candles");
+ return rows;
+}
+
+async function binanceCandles(pair,interval){
+ const url=
+ "https://data-api.binance.vision/api/v3/klines"+
+ "?symbol="+pair+"&interval="+interval+"&limit=120";
+
+ const r=await fetch(url);
+ if(!r.ok)throw Error("Binance pair unavailable");
+ const rows=normalize(await r.json());
+ if(rows.length<55)throw Error("Insufficient Binance candles");
+ return rows;
+}
+
+function ema(values,period){
+ const k=2/(period+1);
+ let value=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+ for(let i=period;i<values.length;i++){
+  value=values[i]*k+value*(1-k);
+ }
+ return value;
+}
+
+function rsi(values){
+ let gains=0,losses=0;
+ for(let i=values.length-14;i<values.length;i++){
+  const change=values[i]-values[i-1];
+  if(change>0)gains+=change;
+  else losses-=change;
+ }
+ if(losses===0)return gains===0?50:100;
+ const rs=gains/losses;
+ return 100-(100/(1+rs));
+}
+
+function analyze(rows){
+ const closes=rows.map(x=>x.close);
+ const last=closes[closes.length-1];
+ const e20=ema(closes,20);
+ const e50=ema(closes,50);
+ const momentum=rsi(closes);
+
+ const oldVolumes=rows.slice(-21,-1).map(x=>x.volume);
+ const averageVolume=oldVolumes.reduce((a,b)=>a+b,0)/oldVolumes.length;
+ const volumeRatio=rows[rows.length-1].volume/
+ Math.max(averageVolume,0.000000001);
+
+ const recent=rows.slice(-21,-1);
+ const high=Math.max(...recent.map(x=>x.high));
+ const low=Math.min(...recent.map(x=>x.low));
+
+ const breakout=last>high;
+ const breakdown=last<low;
+
+ const bullish=e20>e50&&last>e20;
+ const bearish=e20<e50&&last<e20;
+
+ let signal="WAIT";
+ let missing=[];
+
+ if(bullish&&momentum>=52&&(volumeRatio>=1.15||breakout)){
+  signal="LONG WATCH";
+ }
+ else if(bearish&&momentum<=48&&(volumeRatio>=1.15||breakdown)){
+  signal="SHORT WATCH";
+ }
+
+ if(!bullish)missing.push("Bullish EMA confirmation missing");
+ if(!bearish)missing.push("Bearish EMA confirmation missing");
+ if(momentum<52)missing.push("Long RSI strength missing");
+ if(momentum>48)missing.push("Short RSI weakness missing");
+ if(volumeRatio<1.15)missing.push("Volume expansion missing");
+ if(!breakout&&!breakdown)missing.push("Breakout/breakdown missing");
+
+ return {
+  last,
+  momentum,
+  volumeRatio,
+  signal,
+  missing:signal==="WAIT"?missing:
+   [signal==="LONG WATCH"?
+    "Bullish trend, momentum and volume/breakout aligned":
+    "Bearish trend, momentum and volume/breakdown aligned"]
+ };
+}
+
+function formatPrice(price){
+ return new Intl.NumberFormat("en-IN",{
+  maximumFractionDigits:market==="INR"?2:6
+ }).format(price);
+}
+
+async function scan(){
+ if(busy)return;
+ busy=true;
+
+ $("results").innerHTML="Fetching live market data...";
+ status("Checking "+market+" market pairs...");
+ let supported=null;
+
+ try{
+  supported=await getPi42Info();
+ }catch(e){
+  status("Exchange list unavailable. Testing known pairs individually...");
+ }
+
+ const candidates=coins.map(c=>c+market);
+ const pairs=supported?
+  candidates.filter(p=>supported.includes(p)):
+  candidates;
+
+ let checked=0,signals=0,output="";
+ const interval=$("tf").value;
+ const source=$("source").value;
+
+ for(const pair of pairs){
+  let rows=null,used="";
+  let attempts=[];
+
+  if(source==="pi42")attempts=["pi42"];
+  else if(source==="binance")attempts=["binance"];
+  else if(market==="INR")attempts=["pi42"];
+  else attempts=["pi42","binance"];
+
+  for(const method of attempts){
+   try{
+    if(method==="binance"&&market==="INR"){
+     throw Error("Binance INR pair not selected");
+    }
+    rows=method==="pi42"?
+     await pi42Candles(pair,interval):
+     await binanceCandles(pair,interval);
+    used=method;
+    break;
+   }catch(e){}
+  }
+
+  if(!rows){
+   output+=`
+   <div class="coin">
+    <div>
+     <div class="coinname">${pair}</div>
+     <div class="detail">No usable live candle data. Pair may be unavailable or browser access may be blocked.</div>
+    </div>
+    <span class="signal wait">NO DATA</span>
+   </div>`;
+   continue;
+  }
+
+  checked++;
+  const a=analyze(rows);
+  if(a.signal!=="WAIT")signals++;
+
+  const cls=a.signal==="LONG WATCH"?"long":
+   a.signal==="SHORT WATCH"?"short":"wait";
+
+  const symbol=market==="INR"?"₹":"$";
+
+  output+=`
+  <div class="coin">
+   <div style="min-width:0">
+    <div class="coinname">${pair}
+     <small> · ${used.toUpperCase()}</small>
+    </div>
+    <div class="price">${symbol}${formatPrice(a.last)}</div>
+    <div class="detail">
+     RSI: ${a.momentum.toFixed(1)} |
+     Volume: ${a.volumeRatio.toFixed(2)}x<br>
+     ${a.missing.join("; ")}
+    </div>
+   </div>
+   <span class="signal ${cls}">${a.signal}</span>
+  </div>`;
+ }
+
+ $("results").innerHTML=output||"No pairs returned data.";
+ $("checked").textContent=checked;
+ $("signals").textContent=signals;
+
+ status("Scan finished. "+checked+" pairs analyzed. "+signals+" watch signals.");
+
+ busy=false;
+}
+
+function toggleAuto(){
+ if(autoTimer){
+  clearInterval(autoTimer);
+  autoTimer=null;
+  $("autoBtn").textContent="AUTO SCAN: OFF";
+  status("Automatic scanning stopped.");
+ }else{
+  autoTimer=setInterval(scan,60000);
+  $("autoBtn").textContent="AUTO SCAN: ON";
+  scan();
+ }
+}
+</script>
+</body>
+</html>
