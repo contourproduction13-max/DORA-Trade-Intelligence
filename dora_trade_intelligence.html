@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820"><title>DORA Trade Intelligence</title>
+<style>
+:root{--bg:#0b1118;--panel:#121c27;--panel2:#182534;--line:#263647;--text:#edf4fb;--muted:#91a3b5;--green:#21c58e;--red:#ff6474;--amber:#f5bd58;--blue:#71a9ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101c29,#0b1118 340px);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:auto;padding:18px 14px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{display:flex;gap:11px;align-items:center}.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(135deg,#80b7ff,#9cebd2);color:#0b1720;display:grid;place-items:center;font-weight:900;font-size:20px}.eyebrow{font-size:10px;letter-spacing:2px;color:var(--muted);font-weight:800}.title{font-size:22px;font-weight:850;letter-spacing:-.6px}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 10px;color:var(--muted);font-size:11px}
+.hero{margin:20px 0 14px;padding:18px;border:1px solid #2a3c4e;border-radius:20px;background:linear-gradient(120deg,#182a3b,#14202b 65%,#172d30)}
+.hero h1{font-size:25px;margin:4px 0 7px}.hero p{margin:0;color:#b6c5d4;line-height:1.5;font-size:13px}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.controls{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;margin:14px 0}
+select,button{font:inherit;border-radius:12px;border:1px solid var(--line);padding:12px;background:#142130;color:var(--text)}button{background:#d8f7ec;color:#092016;font-weight:800;border:0;padding:12px 17px}button:disabled{opacity:.55}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px;min-width:0}.cardhead{display:flex;justify-content:space-between;gap:8px;align-items:center}.coin{font-weight:850}.sub{color:var(--muted);font-size:11px}.price{font-size:20px;font-weight:850;margin:11px 0 2px;letter-spacing:-.4px}.change{font-size:12px;font-weight:750}.up{color:var(--green)}.down{color:var(--red)}.neutral{color:var(--amber)}.tag{font-size:10px;font-weight:800;border-radius:99px;padding:5px 8px;background:#263544;color:#c7d5e2;white-space:nowrap}.tag.good{background:#123d32;color:#72e1b8}.tag.bad{background:#48242d;color:#ff9ca7}.tag.wait{background:#46391e;color:#ffd27b}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.metric{background:#0d1721;border-radius:10px;padding:8px}.metric b{display:block;font-size:13px}.metric span{font-size:10px;color:var(--muted)}
+.section{margin:18px 0 10px;font-size:15px;font-weight:850}.wide{margin-top:12px}.wide .card{margin-bottom:9px}.missing{margin:10px 0 0;padding-left:18px;color:#c3cfda;font-size:12px;line-height:1.6}.source{font-size:10px;color:var(--muted);margin-top:10px}.status{font-size:12px;color:var(--muted);margin:8px 0}.notice{border:1px solid #594b2c;background:#2b261a;color:#f2d69b;border-radius:14px;padding:12px;font-size:12px;line-height:1.5;margin-top:14px}.foot{font-size:11px;color:var(--muted);line-height:1.6;margin-top:18px}.empty{grid-column:1/-1;text-align:center;padding:28px;color:var(--muted)}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{padding:24px}.hero h1{font-size:30px}}
+@media(max-width:390px){.controls{grid-template-columns:1fr 1fr}.controls button{grid-column:1/-1}.title{font-size:18px}.grid{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<header class="top"><div class="brand"><div class="logo">D</div><div><div class="eyebrow">MARKET INTELLIGENCE</div><div class="title">DORA TRADE</div></div></div><div class="pill">MVP · PAPER ANALYSIS ONLY</div></header>
+<section class="hero"><div class="eyebrow">MULTI-EXCHANGE SCANNER</div><h1>Find the setup. Explain what's missing.</h1><p>Compare Pi42 INR futures candles with Binance spot market data. DORA checks trend, momentum, volume and cross-market agreement before showing a watch candidate.</p></section>
+<div class="controls"><select id="tf" aria-label="Timeframe"><option value="5m">5 minutes</option><option value="15m" selected>15 minutes</option><option value="1h">1 hour</option><option value="4h">4 hours</option></select><select id="interval" aria-label="Refresh interval"><option value="0">Manual refresh</option><option value="60">Every 1 minute</option><option value="180">Every 3 minutes</option></select><button id="scan">Scan markets ↻</button></div>
+<div class="status" id="status">Ready. Tap Scan markets to load live public candles.</div>
+<div class="section">Market overview</div><div class="grid" id="coins"><div class="empty">No market data loaded yet.</div></div>
+<div class="section">DORA's missing-check report</div><div id="reports" class="wide"><div class="card sub">Scan markets to see why each setup is waiting.</div></div>
+<div class="notice"><b>Important:</b> This is an experimental market-analysis tool, not a signal service. It never places orders. A “candidate” means the selected checklist passed, not that a trade will be profitable. Always verify prices, fees, liquidity and risk on your exchange.</div>
+<div class="foot">Data sources: Pi42 public market candles and Binance public spot klines. The two venues are different markets (INR-margined futures vs USDT spot), so DORA compares percentage movement and direction—not raw prices. If either API blocks browser access or a symbol is unavailable, that source will be marked unavailable rather than guessed. No API keys or trading permissions are used.</div>
+</main>
+<script>
+const ASSETS=[
+ {s:"BTC",p:"BTCINR",b:"BTCUSDT"},{s:"ETH",p:"ETHINR",b:"ETHUSDT"},
+ {s:"SOL",p:"SOLINR",b:"SOLUSDT"},{s:"XRP",p:"XRPINR",b:"XRPUSDT"},
+ {s:"BNB",p:"BNBINR",b:"BNBUSDT"},{s:"DOGE",p:"DOGEINR",b:"DOGEUSDT"}
+];
+const $=id=>document.getElementById(id);let timer=null,busy=false,last=[];
+function num(x){const n=Number(x);return Number.isFinite(n)?n:null}
+async function getPi(pair,tf){
+ const r=await fetch("https://api.pi42.com/v1/market/klines?priceType=LAST_PRICE",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pair,interval:tf,limit:120})});
+ if(!r.ok)throw Error("Pi42 HTTP "+r.status);
+ const j=await r.json();let a=Array.isArray(j)?j:(j.data||j.result||[]);
+ if(!Array.isArray(a)||!a.length)throw Error("No Pi42 candles");
+ return a.map(x=>({o:num(x.open),h:num(x.high),l:num(x.low),c:num(x.close),v:num(x.volume),t:num(x.startTime||x.openTime)})).filter(x=>x.c&&x.h&&x.l);
+}
+async function getBinance(pair,tf){
+ const url="https://data-api.binance.vision/api/v3/klines?symbol="+pair+"&interval="+tf+"&limit=120";
+ const r=await fetch(url);if(!r.ok)throw Error("Binance HTTP "+r.status);
+ const a=await r.json();if(!Array.isArray(a)||!a.length)throw Error("No Binance candles");
+ return a.map(x=>({o:num(x[1]),h:num(x[2]),l:num(x[3]),c:num(x[4]),v:num(x[5]),t:num(x[0])})).filter(x=>x.c&&x.h&&x.l);
+}
+function ema(values,n){if(values.length<n)return null;const k=2/(n+1);let e=values.slice(0,n).reduce((a,b)=>a+b,0)/n;for(let i=n;i<values.length;i++)e=values[i]*k+e*(1-k);return e}
+function rsi(values,n=14){if(values.length<n+1)return null;let g=0,l=0;for(let i=values.length-n;i<values.length;i++){let d=values[i]-values[i-1];if(d>0)g+=d;else l-=d}if(l===0)return 100;return 100-100/(1+g/l)}
+function analyse(c){
+ const closes=c.map(x=>x.c),last=closes.at(-1),prev=closes.at(-2),e20=ema(closes,20),e50=ema(closes,50),rs=rsi(closes),recent=c.slice(-20),vols=recent.slice(0,-1).map(x=>x.v).filter(x=>x!=null),avg=vols.length?vols.reduce((a,b)=>a+b,0)/vols.length:null,vr=avg&&c.at(-1).v!=null?c.at(-1).v/avg:null;
+ const ret=prev?(last/prev-1)*100:0,trend=e20&&e50?(last>e20&&e20>e50?"Bullish":last<e20&&e20<e50?"Bearish":"Mixed"):"Unknown";
+ const recentHigh=Math.max(...recent.slice(0,-1).map(x=>x.h)),recentLow=Math.min(...recent.slice(0,-1).map(x=>x.l));
+ const breakoutUp=last>recentHigh,breakdown=last<recentLow;
+ return {last,ret,e20,e50,rsi:rs,volRatio:vr,trend,high:recentHigh,low:recentLow,breakoutUp,breakdown};
+}
+function pct(x){return x==null?"—":(x>0?"+":"")+x.toFixed(2)+"%"}
+function money(x){return x==null?"—":x.toLocaleString("en-IN",{maximumFractionDigits:2})}
+function side(pi,bi){
+ if(!pi||!bi)return "WAIT";
+ if(pi.trend==="Bullish"&&bi.trend==="Bullish"&&pi.rsi>=50&&pi.rsi<=70&&bi.rsi>=50&&bi.rsi<=70&&pi.volRatio>=1.2&&pi.breakoutUp)return "LONG WATCH";
+ if(pi.trend==="Bearish"&&bi.trend==="Bearish"&&pi.rsi>=30&&pi.rsi<=50&&bi.rsi>=30&&bi.rsi<=50&&pi.volRatio>=1.2&&pi.breakdown)return "SHORT WATCH";
+ return "WAIT";
+}
+function missing(pi,bi){
+ const m=[];if(!pi)m.push("Pi42 candle data unavailable.");if(!bi)m.push("Binance candle data unavailable.");
+ const direction=pi&&bi&&pi.trend==="Bearish"&&bi.trend==="Bearish"?"short":"long";
+ if(pi){if(pi.trend==="Mixed"||pi.trend==="Unknown")m.push("Pi42 trend alignment (price / EMA20 / EMA50) is missing.");
+  if(direction==="long"){if(pi.rsi==null||pi.rsi<50||pi.rsi>70)m.push("Pi42 RSI confirmation for a long is missing (target zone 50–70).");if(!pi.breakoutUp)m.push("Pi42 close above the recent 19-candle high is missing.");}
+  else{if(pi.rsi==null||pi.rsi<30||pi.rsi>50)m.push("Pi42 RSI confirmation for a short is missing (target zone 30–50).");if(!pi.breakdown)m.push("Pi42 close below the recent 19-candle low is missing.");}
+  if(pi.volRatio==null||pi.volRatio<1.2)m.push("Pi42 volume expansion (at least 1.2× recent average) is missing.");}
+ if(bi){if(bi.trend==="Mixed"||bi.trend==="Unknown")m.push("Binance trend agreement is missing.");if(direction==="long"&&(bi.rsi==null||bi.rsi<50||bi.rsi>70))m.push("Binance RSI confirmation for a long is missing.");if(direction==="short"&&(bi.rsi==null||bi.rsi<30||bi.rsi>50))m.push("Binance RSI confirmation for a short is missing.");}
+ if(!m.length)m.push("Checklist passed for a "+direction.toUpperCase()+" watch only. Verify live liquidity, stop distance and risk before any decision.");
+ return m;
+}
+function render(rows){
+ const ok=rows.filter(x=>x.pi&&x.bi).length;
+ $("coins").innerHTML=rows.map(x=>{
+ const a=x.pi,b=x.bi,signal=side(a,b),cl=signal==="LONG WATCH"?"good":signal==="SHORT WATCH"?"bad":"wait";
+ return `<article class="card"><div class="cardhead"><div><div class="coin">${x.s} <span class="sub">/ INR</span></div><div class="sub">Pi42 + Binance spot</div></div><span class="tag ${cl}">${signal}</span></div>
+ <div class="price">${a?"₹"+money(a.last):"Pi42 unavailable"}</div><div class="change ${a&&a.ret>=0?"up":"down"}">Pi42 candle ${a?pct(a.ret):"—"}</div>
+ <div class="metrics"><div class="metric"><b>${a?a.trend:"—"}</b><span>Pi42 trend</span></div><div class="metric"><b>${a&&a.rsi!=null?a.rsi.toFixed(1):"—"}</b><span>Pi42 RSI</span></div><div class="metric"><b>${b?b.trend:"—"}</b><span>Binance trend</span></div></div>
+ <div class="source">Binance ${b?pct(b.ret)+" · RSI "+(b.rsi==null?"—":b.rsi.toFixed(1)):"data unavailable"} · Vol ${a&&a.volRatio?a.volRatio.toFixed(2)+"×":"—"}</div></article>`;
+ }).join("");
+ $("reports").innerHTML=rows.map(x=>{const s=side(x.pi,x.bi),ms=missing(x.pi,x.bi);return `<article class="card"><div class="cardhead"><b>${x.s} setup check</b><span class="tag ${s==="LONG WATCH"?"good":s==="SHORT WATCH"?"bad":"wait"}">${s}</span></div><ul class="missing">${ms.map(m=>`<li>${m}</li>`).join("")}</ul></article>`}).join("");
+ $("status").textContent=`Scan complete · ${ok}/${rows.length} coins have both sources · ${new Date().toLocaleTimeString()}`;
+}
+async function scan(){
+ if(busy)return;busy=true;$("scan").disabled=true;$("status").textContent="Fetching public candles from Pi42 and Binance…";
+ const tf=$("tf").value;
+ try{
+  const rows=await Promise.all(ASSETS.map(async a=>{
+   const [p,b]=await Promise.allSettled([getPi(a.p,tf),getBinance(a.b,tf)]);
+   return {s:a.s,pi:p.status==="fulfilled"?analyse(p.value):null,bi:b.status==="fulfilled"?analyse(b.value):null,errors:[p.status==="rejected"?p.reason.message:"",b.status==="rejected"?b.reason.message:""]};
+  }));
+  last=rows;render(rows);
+  const errs=rows.filter(x=>!x.pi||!x.bi).length;if(errs)$("status").textContent+=` · ${errs} partial/unavailable: check API/CORS or pair availability.`;
+ }catch(e){$("status").textContent="Scan failed: "+e.message;}
+ finally{busy=false;$("scan").disabled=false;}
+}
+$("scan").addEventListener("click",scan);$("tf").addEventListener("change",scan);
+$("interval").addEventListener("change",()=>{if(timer)clearInterval(timer);const n=Number($("interval").value);if(n)timer=setInterval(scan,n*1000)});
+</script></body></html>
